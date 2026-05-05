@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="カタカナ">
+<meta name="theme-color" content="#6C5CE7">
+<title>カタカナれんしゅう</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Zen Maru Gothic', sans-serif;
+  background: linear-gradient(180deg, #fefefe 0%, #f8f6ff 100%);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#app {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+button:active { transform: scale(0.96) !important; }
+
+/* ── Top Bar ── */
+.topbar {
+  display: flex; align-items: center; justify-content: center;
+  gap: 4px; padding: 8px 12px;
+  background: linear-gradient(135deg, #FF6B9D 0%, #C44AFF 50%, #6C5CE7 100%);
+  border-radius: 20px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.topbar button {
+  border: none; border-radius: 14px; padding: 8px 14px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: all 0.25s ease; white-space: nowrap;
+}
+.topbar button.active {
+  background: rgba(255,255,255,0.95); color: #6C5CE7;
+  transform: scale(1.05); box-shadow: 0 4px 15px rgba(108,92,231,0.3);
+}
+.topbar button:not(.active) {
+  background: rgba(255,255,255,0.2); color: #fff;
+}
+
+/* ── Progress Bar ── */
+.progress-wrap { margin-bottom: 16px; }
+.progress-labels { display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 6px; font-weight: 600; }
+.progress-bar {
+  height: 14px; border-radius: 7px; background: #f0f0f0;
+  overflow: hidden; position: relative;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+}
+.progress-bar .learning {
+  position: absolute; left: 0; top: 0; height: 100%;
+  background: linear-gradient(90deg, #FDCB6E, #F0932B);
+  border-radius: 7px; transition: width 0.5s ease;
+}
+.progress-bar .mastered {
+  position: absolute; left: 0; top: 0; height: 100%;
+  background: linear-gradient(90deg, #00B894, #00CEC9);
+  border-radius: 7px; transition: width 0.5s ease;
+}
+
+/* ── Home ── */
+.home-title {
+  font-size: 28px; font-weight: 900; margin: 0 0 4px;
+  background: linear-gradient(135deg, #FF6B9D, #C44AFF, #6C5CE7);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.home-card {
+  background: #fff; border-radius: 20px; padding: 20px 12px; cursor: pointer;
+  transition: all 0.2s ease; display: flex; flex-direction: column;
+  align-items: center; gap: 6px;
+}
+.home-card .emoji { font-size: 36px; }
+.home-card .title { font-size: 18px; font-weight: 800; }
+.home-card .desc { font-size: 12px; color: #999; }
+
+.chart-wrap {
+  margin-top: 24px; padding: 16px;
+  background: linear-gradient(135deg, #f8f9ff, #fff5f5);
+  border-radius: 20px;
+}
+.chart-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 4px; max-width: 320px; margin: 0 auto;
+}
+.chart-cell {
+  border-radius: 8px; padding: 6px 2px;
+  font-size: 15px; font-weight: 700;
+  transition: all 0.3s ease; text-align: center;
+}
+
+/* ── Flashcard ── */
+.flash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.flash-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; }
+.flash-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  transition: all 0.3s ease;
+}
+.flash-card {
+  border-radius: 28px; padding: 40px 20px; margin: 0 auto 24px;
+  max-width: 300px; cursor: pointer;
+  box-shadow: 0 12px 40px rgba(108,92,231,0.25);
+  transition: transform 0.15s ease;
+  min-height: 180px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.flash-btns { display: flex; gap: 12px; justify-content: center; }
+
+/* ── Quiz ── */
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 320px; margin: 0 auto; }
+.quiz-option {
+  border-radius: 18px; padding: 16px 8px; font-size: 20px;
+  font-weight: 800; cursor: pointer; transition: all 0.2s ease; border-width: 3px; border-style: solid;
+}
+
+/* ── Confusable ── */
+.confuse-pairs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
+.confuse-pair-btn {
+  border: none; border-radius: 10px; padding: 6px 10px;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.confuse-choices { display: flex; gap: 16px; justify-content: center; margin: 20px 0; }
+.confuse-char {
+  width: 130px; height: 130px; border-radius: 24px;
+  font-size: 72px; font-weight: 900; cursor: pointer;
+  transition: all 0.2s ease; display: flex;
+  align-items: center; justify-content: center; border-width: 4px; border-style: solid;
+}
+.hint-box {
+  margin-top: 12px; padding: 12px 20px;
+  background: #fff9e6; border-radius: 14px;
+  font-size: 14px; color: #666; font-weight: 600;
+  border: 2px solid #FDCB6E;
+}
+
+/* ── Words ── */
+.word-card {
+  background: linear-gradient(135deg, #fff5e6, #fff0db);
+  border-radius: 24px; padding: 30px 20px;
+  max-width: 320px; margin: 0 auto 20px;
+  box-shadow: 0 8px 30px rgba(240,147,43,0.15);
+}
+.word-chars { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.word-char {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 900; border-width: 3px; border-style: solid;
+}
+
+/* ── Shared ── */
+.btn-gradient {
+  color: #fff; border: none; border-radius: 16px;
+  padding: 14px 28px; font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.msg-pop { animation: popIn 0.3s ease; font-size: 22px; font-weight: 800; margin-top: 20px; }
+.nav-btn {
+  border: none; border-radius: 10px; padding: 6px 10px;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.group-label {
+  font-size: 15px; font-weight: 800; color: #FF6B9D;
+  padding: 4px 12px; background: rgba(255,107,157,0.08); border-radius: 10px;
+}
+.text-center { text-align: center; }
+.hidden { display: none; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Reset button */
+.reset-btn {
+  margin-top: 24px; padding: 10px 20px;
+  background: #f0f0f0; border: none; border-radius: 12px;
+  font-size: 13px; font-weight: 700; color: #999; cursor: pointer;
+}
+.reset-btn:hover { background: #e0e0e0; color: #666; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ════════════════════════════════════════
+// Data
+// ════════════════════════════════════════
+const KATAKANA_GROUPS = [
+  { name:"ア行", chars:[{char:"ア",h:"あ"},{char:"イ",h:"い"},{char:"ウ",h:"う"},{char:"エ",h:"え"},{char:"オ",h:"お"}]},
+  { name:"カ行", chars:[{char:"カ",h:"か"},{char:"キ",h:"き"},{char:"ク",h:"く"},{char:"ケ",h:"け"},{char:"コ",h:"こ"}]},
+  { name:"サ行", chars:[{char:"サ",h:"さ"},{char:"シ",h:"し"},{char:"ス",h:"す"},{char:"セ",h:"せ"},{char:"ソ",h:"そ"}]},
+  { name:"タ行", chars:[{char:"タ",h:"た"},{char:"チ",h:"ち"},{char:"ツ",h:"つ"},{char:"テ",h:"て"},{char:"ト",h:"と"}]},
+  { name:"ナ行", chars:[{char:"ナ",h:"な"},{char:"ニ",h:"に"},{char:"ヌ",h:"ぬ"},{char:"ネ",h:"ね"},{char:"ノ",h:"の"}]},
+  { name:"ハ行", chars:[{char:"ハ",h:"は"},{char:"ヒ",h:"ひ"},{char:"フ",h:"ふ"},{char:"ヘ",h:"へ"},{char:"ホ",h:"ほ"}]},
+  { name:"マ行", chars:[{char:"マ",h:"ま"},{char:"ミ",h:"み"},{char:"ム",h:"む"},{char:"メ",h:"め"},{char:"モ",h:"も"}]},
+  { name:"ヤ行", chars:[{char:"ヤ",h:"や"},{char:"ユ",h:"ゆ"},{char:"ヨ",h:"よ"}]},
+  { name:"ラ行", chars:[{char:"ラ",h:"ら"},{char:"リ",h:"り"},{char:"ル",h:"る"},{char:"レ",h:"れ"},{char:"ロ",h:"ろ"}]},
+  { name:"ワ行", chars:[{char:"ワ",h:"わ"},{char:"ヲ",h:"を"},{char:"ン",h:"ん"}]},
+];
+const ALL = KATAKANA_GROUPS.flatMap(g=>g.chars);
+
+const CONFUSABLE = [
+  {chars:["シ","ツ"],hint:"シは よこに ながれる、ツは たてに ながれる"},
+  {chars:["ソ","ン"],hint:"ソは うえから したへ、ンは したから うえへ はねる"},
+  {chars:["ウ","ワ"],hint:"ワは あしが ひらいている"},
+  {chars:["ク","タ"],hint:"タには よこぼうが ある"},
+  {chars:["ヌ","ス"],hint:"ヌには てんが ある"},
+  {chars:["コ","ユ"],hint:"ユは ひだりが あいている"},
+  {chars:["チ","テ"],hint:"チは よこぼうが みじかい"},
+  {chars:["フ","ワ"],hint:"フは あしが とじている"},
+  {chars:["ア","マ"],hint:"マは さいごの せんが よこに ながい"},
+  {chars:["ネ","ホ"],hint:"ホは たてぼうが まっすぐ"},
+];
+
+const WORDS = [
+  {word:"ネコ",meaning:"ねこ（猫）",emoji:"🐱"},
+  {word:"イヌ",meaning:"いぬ（犬）",emoji:"🐶"},
+  {word:"サカナ",meaning:"さかな（魚）",emoji:"🐟"},
+  {word:"リンゴ",meaning:"りんご",emoji:"🍎"},
+  {word:"バナナ",meaning:"ばなな",emoji:"🍌"},
+  {word:"ケーキ",meaning:"けーき",emoji:"🍰"},
+  {word:"クルマ",meaning:"くるま（車）",emoji:"🚗"},
+  {word:"ヒコーキ",meaning:"ひこーき（飛行機）",emoji:"✈️"},
+  {word:"ロケット",meaning:"ろけっと",emoji:"🚀"},
+  {word:"カメ",meaning:"かめ（亀）",emoji:"🐢"},
+  {word:"トリ",meaning:"とり（鳥）",emoji:"🐦"},
+  {word:"ハナ",meaning:"はな（花）",emoji:"🌸"},
+  {word:"ホシ",meaning:"ほし（星）",emoji:"⭐"},
+  {word:"ツキ",meaning:"つき（月）",emoji:"🌙"},
+  {word:"ソラ",meaning:"そら（空）",emoji:"🌤️"},
+  {word:"ヤマ",meaning:"やま（山）",emoji:"⛰️"},
+  {word:"ウミ",meaning:"うみ（海）",emoji:"🌊"},
+  {word:"アメ",meaning:"あめ（雨）",emoji:"🌧️"},
+  {word:"ユキ",meaning:"ゆき（雪）",emoji:"❄️"},
+  {word:"カサ",meaning:"かさ（傘）",emoji:"☂️"},
+];
+
+const PRAISE=["すごい！🌟","かんぺき！✨","やったね！🎉","さすが！💪","ばっちり！👏","てんさい！🧠"];
+const ENCOURAGE=["おしい！💪","もういちど！🌈","がんばれ！⭐","つぎはできる！🔥"];
+
+// ════════════════════════════════════════
+// SRS + Storage
+// ════════════════════════════════════════
+const STORAGE_KEY = "katakana_srs_v1";
+
+function loadSRS() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveSRS(srs) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(srs)); } catch {}
+}
+function getScore(srs, ch) {
+  const d = srs[ch]; if(!d) return 0;
+  return d.c - d.w * 2;
+}
+function recordSRS(srs, ch, correct) {
+  const p = srs[ch] || {c:0,w:0,t:0};
+  srs[ch] = { c: p.c+(correct?1:0), w: p.w+(correct?0:1), t: Date.now() };
+  saveSRS(srs);
+  return srs;
+}
+function pickNext(srs, pool) {
+  const scored = pool.map(c=>({...c, score:getScore(srs,c.char), t:srs[c.char]?.t||0}));
+  scored.sort((a,b)=> a.score!==b.score ? a.score-b.score : a.t-b.t);
+  const weak = scored.filter(s=>s.score<=scored[0].score+1);
+  return weak[Math.floor(Math.random()*weak.length)];
+}
+function shuffle(a) {
+  a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;
+}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+// ════════════════════════════════════════
+// App State
+// ════════════════════════════════════════
+let srs = loadSRS();
+let mode = "home";
+let flashGroup = 0, flashCard = 0, flashFlipped = false;
+let quizCurrent = null, quizOpts = [], quizSel = null, quizMsg = "", quizStreak = 0, quizCorrect = 0, quizTotal = 0;
+let confPair = 0, confTarget = null, confSel = null, confMsg = "", confHint = false, confScore = {c:0,t:0};
+let wordIdx = 0, wordRevealed = false, wordList = shuffle(WORDS);
+let timerHandle = null;
+
+function clearTimer() { if(timerHandle){clearTimeout(timerHandle);timerHandle=null;} }
+
+// ════════════════════════════════════════
+// Rendering
+// ════════════════════════════════════════
+const $ = document.getElementById.bind(document);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if(attrs) for(const[k,v] of Object.entries(attrs)) {
+    if(k==="onclick") el.addEventListener("click",v);
+    else if(k==="className") el.className=v;
+    else if(k==="innerHTML") el.innerHTML=v;
+    else if(k==="style"&&typeof v==="object") Object.assign(el.style,v);
+    else el.setAttribute(k,v);
+  }
+  for(const c of kids) {
+    if(typeof c==="string") el.appendChild(document.createTextNode(c));
+    else if(c) el.appendChild(c);
+  }
+  return el;
+}
+
+function render() {
+  const app = $("app");
+  app.innerHTML = "";
+  app.appendChild(renderTopBar());
+  switch(mode) {
+    case "home": app.appendChild(renderHome()); break;
+    case "flash": app.appendChild(renderFlash()); break;
+    case "quiz": app.appendChild(renderQuiz()); break;
+    case "confuse": app.appendChild(renderConfuse()); break;
+    case "words": app.appendChild(renderWords()); break;
+  }
+}
+
+function setMode(m) { clearTimer(); mode=m; if(m==="quiz") initQuiz(); if(m==="confuse") initConfuse(); render(); }
+
+// ── Top Bar ──
+function renderTopBar() {
+  const bar = h("div",{className:"topbar"});
+  [{id:"home",l:"🏠",t:"ホーム"},{id:"flash",l:"📖",t:"おぼえる"},{id:"quiz",l:"🎯",t:"クイズ"},{id:"confuse",l:"🔍",t:"にてる字"},{id:"words",l:"📝",t:"ことば"}]
+    .forEach(m=>{
+      const btn = h("button",{className:mode===m.id?"active":"",onclick:()=>setMode(m.id)}, m.l+" "+m.t);
+      bar.appendChild(btn);
+    });
+  return bar;
+}
+
+// ── Progress ──
+function renderProgress() {
+  const total=ALL.length;
+  const mastered=ALL.filter(c=>getScore(srs,c.char)>=3).length;
+  const learning=ALL.filter(c=>{const s=getScore(srs,c.char);return s>0&&s<3;}).length;
+  const wrap=h("div",{className:"progress-wrap"});
+  wrap.appendChild(h("div",{className:"progress-labels"},
+    h("span",null,"🌱 "+(total-mastered-learning)+"もじ"),
+    h("span",null,"📚 "+learning+"もじ"),
+    h("span",null,"⭐ "+mastered+"もじ"),
+  ));
+  const bar=h("div",{className:"progress-bar"});
+  bar.appendChild(h("div",{className:"learning",style:{width:((mastered+learning)/total*100)+"%"}}));
+  bar.appendChild(h("div",{className:"mastered",style:{width:(mastered/total*100)+"%"}}));
+  wrap.appendChild(bar);
+  return wrap;
+}
+
+// ── Home ──
+function renderHome() {
+  const wrap = h("div",{className:"text-center"});
+  wrap.appendChild(h("div",{style:{fontSize:"64px",marginBottom:"8px",animation:"float 3s ease-in-out infinite"}},"🌈"));
+  wrap.appendChild(h("h1",{className:"home-title"},"カタカナれんしゅう"));
+  wrap.appendChild(h("p",{style:{color:"#888",fontSize:"14px",marginBottom:"24px"}},"たのしく おぼえよう！"));
+  wrap.appendChild(renderProgress());
+
+  const grid = h("div",{className:"home-grid"});
+  [{id:"flash",emoji:"📖",title:"おぼえる",desc:"カードでおぼえよう",color:"#FF6B9D"},
+   {id:"quiz",emoji:"🎯",title:"クイズ",desc:"えらんでこたえよう",color:"#6C5CE7"},
+   {id:"confuse",emoji:"🔍",title:"にてる字",desc:"にてる字をくべつ！",color:"#00B894"},
+   {id:"words",emoji:"📝",title:"ことば",desc:"ことばをよもう",color:"#F0932B"}
+  ].forEach(item=>{
+    const card = h("button",{
+      className:"home-card",
+      style:{border:`3px solid ${item.color}22`,boxShadow:`0 4px 20px ${item.color}15`},
+      onclick:()=>setMode(item.id)
+    },
+      h("span",{className:"emoji"},item.emoji),
+      h("span",{className:"title",style:{color:item.color}},item.title),
+      h("span",{className:"desc"},item.desc),
+    );
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+
+  // Chart
+  const chartWrap=h("div",{className:"chart-wrap"});
+  chartWrap.appendChild(h("p",{style:{fontSize:"14px",fontWeight:"700",color:"#6C5CE7",marginBottom:"10px"}},"カタカナ ひょう"));
+  const cg=h("div",{className:"chart-grid"});
+  ALL.forEach(c=>{
+    const sc=getScore(srs,c.char);
+    const bg=sc>=3?"#00B894":sc>0?"#FDCB6E":"#eee";
+    const fg=sc>=3?"#fff":sc>0?"#333":"#aaa";
+    cg.appendChild(h("div",{className:"chart-cell",style:{background:bg,color:fg}},c.char));
+  });
+  chartWrap.appendChild(cg);
+  wrap.appendChild(chartWrap);
+
+  // Reset button
+  const resetBtn = h("button",{className:"reset-btn",onclick:()=>{
+    if(confirm("しんちょくを リセットしますか？")){srs={};saveSRS(srs);render();}
+  }},"🔄 リセット");
+  wrap.appendChild(resetBtn);
+
+  return wrap;
+}
+
+// ── Flash ──
+function renderFlash() {
+  const wrap=h("div",{className:"text-center"});
+  const group=KATAKANA_GROUPS[flashGroup];
+  const card=group.chars[flashCard];
+
+  // Header
+  const header=h("div",{className:"flash-header"});
+  header.appendChild(h("h2",{style:{fontSize:"20px",fontWeight:800,color:"#FF6B9D",margin:"0"}},"📖 おぼえる"));
+  const nav=h("div",{style:{display:"flex",gap:"4px",alignItems:"center"}});
+  nav.appendChild(h("button",{
+    className:"nav-btn",
+    style:{background:flashGroup===0?"#eee":"#FF6B9D",color:flashGroup===0?"#bbb":"#fff"},
+    onclick:()=>{if(flashGroup>0){flashGroup--;flashCard=0;flashFlipped=false;render();}}
+  },"◀"));
+  nav.appendChild(h("span",{className:"group-label"},group.name));
+  nav.appendChild(h("button",{
+    className:"nav-btn",
+    style:{background:flashGroup===KATAKANA_GROUPS.length-1?"#eee":"#FF6B9D",color:flashGroup===KATAKANA_GROUPS.length-1?"#bbb":"#fff"},
+    onclick:()=>{if(flashGroup<KATAKANA_GROUPS.length-1){flashGroup++;flashCard=0;flashFlipped=false;render();}}
+  },"▶"));
+  header.appendChild(nav);
+  wrap.appendChild(header);
+
+  // Dots
+  const dots=h("div",{className:"flash-dots"});
+  group.chars.forEach((c,i)=>{
+    dots.appendChild(h("div",{className:"flash-dot",style:{
+      background:i===flashCard?"#FF6B9D":i<flashCard?"#00B894":"#ddd",
+      transform:i===flashCard?"scale(1.3)":"scale(1)"
+    }}));
+  });
+  wrap.appendChild(dots);
+
+  // Card
+  const cardEl=h("div",{
+    className:"flash-card",
+    style:{background:flashFlipped?"linear-gradient(135deg,#00B894,#00CEC9)":"linear-gradient(135deg,#6C5CE7,#C44AFF)"},
+    onclick:()=>{flashFlipped=!flashFlipped;render();}
+  });
+  if(!flashFlipped) {
+    cardEl.appendChild(h("div",{style:{fontSize:"96px",color:"#fff",fontWeight:900,lineHeight:1,textShadow:"0 4px 20px rgba(0,0,0,0.15)"}},card.char));
+    cardEl.appendChild(h("div",{style:{color:"rgba(255,255,255,0.6)",fontSize:"14px",marginTop:"16px"}},"タップして こたえを みる"));
+  } else {
+    cardEl.appendChild(h("div",{style:{fontSize:"48px",color:"#fff",fontWeight:900,lineHeight:1}},card.char));
+    cardEl.appendChild(h("div",{style:{fontSize:"36px",color:"#fff",fontWeight:800,marginTop:"12px"}},card.h));
+  }
+  wrap.appendChild(cardEl);
+
+  // Buttons
+  if(flashFlipped) {
+    const btns=h("div",{className:"flash-btns"});
+    btns.appendChild(h("button",{className:"btn-gradient",style:{background:"linear-gradient(135deg,#fd79a8,#e17055)",boxShadow:"0 4px 15px rgba(225,112,85,0.3)"},
+      onclick:()=>{recordSRS(srs,card.char,false);flashNext();}
+    },"もういちど 🔄"));
+    btns.appendChild(h("button",{className:"btn-gradient",style:{background:"linear-gradient(135deg,#00B894,#00CEC9)",boxShadow:"0 4px 15px rgba(0,184,148,0.3)"},
+      onclick:()=>{recordSRS(srs,card.char,true);flashNext();}
+    },"おぼえた！ ✅"));
+    wrap.appendChild(btns);
+  }
+  return wrap;
+}
+function flashNext() {
+  flashFlipped=false;
+  const group=KATAKANA_GROUPS[flashGroup];
+  if(flashCard<group.chars.length-1) flashCard++;
+  else if(flashGroup<KATAKANA_GROUPS.length-1){flashGroup++;flashCard=0;}
+  else{flashGroup=0;flashCard=0;}
+  render();
+}
+
+// ── Quiz ──
+function initQuiz() {
+  const target=pickNext(srs,ALL);
+  const wrongs=shuffle(ALL.filter(c=>c.char!==target.char)).slice(0,3);
+  quizOpts=shuffle([target,...wrongs]);
+  quizCurrent=target; quizSel=null; quizMsg="";
+}
+function renderQuiz() {
+  if(!quizCurrent) initQuiz();
+  const wrap=h("div",{className:"text-center"});
+  // Header
+  const header=h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"16px"}});
+  header.appendChild(h("h2",{style:{fontSize:"20px",fontWeight:800,color:"#6C5CE7",margin:"0"}},"🎯 クイズ"));
+  const stats=h("div",{style:{display:"flex",gap:"12px",fontSize:"14px",fontWeight:700}});
+  stats.appendChild(h("span",{style:{color:"#00B894"}},"✅ "+quizCorrect));
+  stats.appendChild(h("span",{style:{color:"#fd79a8"}},"❌ "+(quizTotal-quizCorrect)));
+  if(quizStreak>=3) stats.appendChild(h("span",{style:{color:"#F0932B"}},"🔥 "+quizStreak));
+  header.appendChild(stats);
+  wrap.appendChild(header);
+
+  wrap.appendChild(h("p",{style:{fontSize:"15px",color:"#888",margin:"0 0 12px"}},"このもじは なんとよむ？"));
+  wrap.appendChild(h("div",{style:{fontSize:"100px",fontWeight:900,color:"#6C5CE7",margin:"10px 0 20px",lineHeight:1,textShadow:"0 4px 20px rgba(108,92,231,0.15)"}},quizCurrent.char));
+
+  const grid=h("div",{className:"quiz-options"});
+  quizOpts.forEach(opt=>{
+    let bg="linear-gradient(135deg,#f5f3ff,#ede9fe)", bc="#e0d4fc", fc="#6C5CE7";
+    if(quizSel!==null){
+      if(opt.char===quizCurrent.char){bg="linear-gradient(135deg,#00B894,#00CEC9)";bc="#00B894";fc="#fff";}
+      else if(opt.char===quizSel){bg="linear-gradient(135deg,#fd79a8,#e17055)";bc="#fd79a8";fc="#fff";}
+    }
+    grid.appendChild(h("button",{
+      className:"quiz-option",
+      style:{background:bg,borderColor:bc,color:fc,cursor:quizSel===null?"pointer":"default"},
+      onclick:()=>{if(quizSel!==null)return;quizAnswer(opt);}
+    },opt.h));
+  });
+  wrap.appendChild(grid);
+
+  if(quizMsg) {
+    wrap.appendChild(h("div",{className:"msg-pop",style:{color:quizSel===quizCurrent.char?"#00B894":"#fd79a8"}},quizMsg));
+  }
+  return wrap;
+}
+function quizAnswer(opt) {
+  quizSel=opt.char; quizTotal++;
+  const ok=opt.char===quizCurrent.char;
+  recordSRS(srs,quizCurrent.char,ok);
+  if(ok){quizStreak++;quizCorrect++;quizMsg=pick(PRAISE);}
+  else{quizStreak=0;quizMsg=pick(ENCOURAGE)+" こたえは "+quizCurrent.h;}
+  render();
+  clearTimer();
+  timerHandle=setTimeout(()=>{initQuiz();render();},1500);
+}
+
+// ── Confuse ──
+function initConfuse() {
+  const pair=CONFUSABLE[confPair];
+  const idx=Math.floor(Math.random()*pair.chars.length);
+  confTarget=ALL.find(c=>c.char===pair.chars[idx]);
+  confSel=null; confMsg=""; confHint=false;
+}
+function renderConfuse() {
+  if(!confTarget) initConfuse();
+  const pair=CONFUSABLE[confPair];
+  const wrap=h("div",{className:"text-center"});
+
+  const header=h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"16px"}});
+  header.appendChild(h("h2",{style:{fontSize:"20px",fontWeight:800,color:"#00B894",margin:"0"}},"🔍 にてる字"));
+  header.appendChild(h("span",{style:{fontSize:"14px",fontWeight:700,color:"#888"}},confScore.c+"/"+confScore.t));
+  wrap.appendChild(header);
+
+  // Pair selector
+  const pairs=h("div",{className:"confuse-pairs"});
+  CONFUSABLE.forEach((p,i)=>{
+    pairs.appendChild(h("button",{
+      className:"confuse-pair-btn",
+      style:{background:i===confPair?"#00B894":"#f0f0f0",color:i===confPair?"#fff":"#666"},
+      onclick:()=>{confPair=i;confScore={c:0,t:0};initConfuse();render();}
+    },p.chars.join("・")));
+  });
+  wrap.appendChild(pairs);
+
+  wrap.appendChild(h("p",{style:{fontSize:"16px",color:"#555",margin:"0 0 8px",fontWeight:600},innerHTML:
+    "「<span style='color:#00B894;font-size:20px;font-weight:900'>"+confTarget.h+"</span>」は どっち？"
+  }));
+
+  const choices=h("div",{className:"confuse-choices"});
+  pair.chars.forEach(ch=>{
+    let bg="linear-gradient(135deg,#f0fff4,#e6fffa)",bc="#b2dfdb",fc="#333";
+    if(confSel!==null){
+      if(ch===confTarget.char){bg="linear-gradient(135deg,#00B894,#00CEC9)";bc="#00B894";fc="#fff";}
+      else if(ch===confSel){bg="linear-gradient(135deg,#fd79a8,#e17055)";bc="#fd79a8";fc="#fff";}
+    }
+    choices.appendChild(h("button",{
+      className:"confuse-char",
+      style:{background:bg,borderColor:bc,color:fc,cursor:confSel===null?"pointer":"default"},
+      onclick:()=>{if(confSel!==null)return;confAnswer(ch);}
+    },ch));
+  });
+  wrap.appendChild(choices);
+
+  if(confMsg) wrap.appendChild(h("div",{className:"msg-pop",style:{color:confSel===confTarget.char?"#00B894":"#fd79a8"}},confMsg));
+  if(confHint) wrap.appendChild(h("div",{className:"hint-box"},"💡 "+pair.hint));
+  return wrap;
+}
+function confAnswer(ch) {
+  confSel=ch; confScore.t++;
+  const ok=ch===confTarget.char;
+  recordSRS(srs,confTarget.char,ok);
+  if(ok){confScore.c++;confMsg=pick(PRAISE);}
+  else{confMsg=pick(ENCOURAGE);confHint=true;}
+  render();
+  clearTimer();
+  timerHandle=setTimeout(()=>{initConfuse();render();},2000);
+}
+
+// ── Words ──
+function renderWords() {
+  const word=wordList[wordIdx];
+  const wrap=h("div",{className:"text-center"});
+  wrap.appendChild(h("h2",{style:{fontSize:"20px",fontWeight:800,color:"#F0932B",margin:"0 0 8px"}},"📝 ことばをよもう"));
+  wrap.appendChild(h("p",{style:{fontSize:"14px",color:"#888",margin:"0 0 20px"}},"カタカナの ことばを よんでみよう！"));
+
+  const card=h("div",{className:"word-card"});
+  card.appendChild(h("div",{style:{fontSize:"56px",marginBottom:"12px",textAlign:"center"}},word.emoji));
+
+  const chars=h("div",{className:"word-chars"});
+  word.word.split("").forEach(ch=>{
+    const sc=getScore(srs,ch);
+    const known=sc>=1;
+    chars.appendChild(h("div",{className:"word-char",style:{
+      background:known?"#fff":"#FFF3E0",
+      borderColor:known?"#00B894":"#F0932B",
+      color:"#333"
+    }},ch));
+  });
+  card.appendChild(chars);
+
+  if(!wordRevealed) {
+    card.appendChild(h("button",{className:"btn-gradient",
+      style:{background:"linear-gradient(135deg,#F0932B,#FDCB6E)",boxShadow:"0 4px 15px rgba(240,147,43,0.3)",display:"block",margin:"0 auto"},
+      onclick:()=>{wordRevealed=true;render();}
+    },"こたえを みる 👀"));
+  } else {
+    card.appendChild(h("div",{style:{fontSize:"20px",color:"#F0932B",fontWeight:800,marginBottom:"4px",textAlign:"center"}},word.meaning));
+    card.appendChild(h("button",{className:"btn-gradient",
+      style:{background:"linear-gradient(135deg,#6C5CE7,#C44AFF)",boxShadow:"0 4px 15px rgba(108,92,231,0.3)",display:"block",margin:"12px auto 0"},
+      onclick:()=>{
+        wordRevealed=false;
+        if(wordIdx<wordList.length-1) wordIdx++;
+        else{wordList=shuffle(WORDS);wordIdx=0;}
+        render();
+      }
+    },"つぎの ことば ▶"));
+  }
+  wrap.appendChild(card);
+  wrap.appendChild(h("div",{style:{fontSize:"13px",color:"#bbb",fontWeight:600,marginTop:"8px"}},(wordIdx+1)+" / "+wordList.length));
+  return wrap;
+}
+
+// ── Init ──
+render();
+
+// ── Service Worker Registration ──
+if("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
