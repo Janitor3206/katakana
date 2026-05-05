@@ -539,7 +539,7 @@ function renderFlash() {
   if(flashFlipped) {
     const btns=h("div",{className:"flash-btns"});
     btns.appendChild(h("button",{className:"btn-gradient",style:{background:"linear-gradient(135deg,#fd79a8,#e17055)",boxShadow:"0 4px 15px rgba(225,112,85,0.3)"},
-      onclick:()=>{recordSRS(srs,card.char,false);flashNext();}
+      onclick:()=>{recordSRS(srs,card.char,false);flashFlipped=false;render();}
     },"もういちど 🔄"));
     btns.appendChild(h("button",{className:"btn-gradient",style:{background:"linear-gradient(135deg,#00B894,#00CEC9)",boxShadow:"0 4px 15px rgba(0,184,148,0.3)"},
       onclick:()=>{recordSRS(srs,card.char,true);flashNext();}
