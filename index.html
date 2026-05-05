@@ -291,6 +291,76 @@ function shuffle(a) {
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
 
 // ════════════════════════════════════════
+// Audio: Speech + Sound Effects
+// ════════════════════════════════════════
+let audioCtx = null;
+function getAudioCtx() {
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function speak(text) {
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP";
+  u.rate = 0.85;
+  u.pitch = 1.2;
+  // Try to find a Japanese voice
+  const voices = speechSynthesis.getVoices();
+  const jaVoice = voices.find(v => v.lang.startsWith("ja"));
+  if(jaVoice) u.voice = jaVoice;
+  speechSynthesis.speak(u);
+}
+
+// Preload voices (some browsers load asynchronously)
+if('speechSynthesis' in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
+
+function playCorrect() {
+  try {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    // "Ding ding" - two ascending tones
+    [0, 0.15].forEach((delay, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = i === 0 ? 880 : 1320;
+      gain.gain.setValueAtTime(0.3, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + 0.4);
+    });
+  } catch(e) {}
+}
+
+function playWrong() {
+  try {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    // "Buzz" - low dissonant tone
+    [200, 210].forEach(freq => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    });
+  } catch(e) {}
+}
+
+// ════════════════════════════════════════
 // App State
 // ════════════════════════════════════════
 let srs = loadSRS();
@@ -454,7 +524,7 @@ function renderFlash() {
   const cardEl=h("div",{
     className:"flash-card",
     style:{background:flashFlipped?"linear-gradient(135deg,#00B894,#00CEC9)":"linear-gradient(135deg,#6C5CE7,#C44AFF)"},
-    onclick:()=>{flashFlipped=!flashFlipped;render();}
+    onclick:()=>{flashFlipped=!flashFlipped;if(flashFlipped) speak(card.h);render();}
   });
   if(!flashFlipped) {
     cardEl.appendChild(h("div",{style:{fontSize:"96px",color:"#fff",fontWeight:900,lineHeight:1,textShadow:"0 4px 20px rgba(0,0,0,0.15)"}},card.char));
@@ -534,11 +604,11 @@ function quizAnswer(opt) {
   quizSel=opt.char; quizTotal++;
   const ok=opt.char===quizCurrent.char;
   recordSRS(srs,quizCurrent.char,ok);
-  if(ok){quizStreak++;quizCorrect++;quizMsg=pick(PRAISE);}
-  else{quizStreak=0;quizMsg=pick(ENCOURAGE)+" こたえは "+quizCurrent.h;}
+  if(ok){quizStreak++;quizCorrect++;quizMsg=pick(PRAISE);playCorrect();speak(quizCurrent.h);}
+  else{quizStreak=0;quizMsg=pick(ENCOURAGE)+" こたえは "+quizCurrent.h;playWrong();}
   render();
   clearTimer();
-  timerHandle=setTimeout(()=>{initQuiz();render();},1500);
+  timerHandle=setTimeout(()=>{initQuiz();render();},ok?1500:2500);
 }
 
 // ── Confuse ──
@@ -596,11 +666,11 @@ function confAnswer(ch) {
   confSel=ch; confScore.t++;
   const ok=ch===confTarget.char;
   recordSRS(srs,confTarget.char,ok);
-  if(ok){confScore.c++;confMsg=pick(PRAISE);}
-  else{confMsg=pick(ENCOURAGE);confHint=true;}
+  if(ok){confScore.c++;confMsg=pick(PRAISE);playCorrect();speak(confTarget.h);}
+  else{confMsg=pick(ENCOURAGE);confHint=true;playWrong();}
   render();
   clearTimer();
-  timerHandle=setTimeout(()=>{initConfuse();render();},2000);
+  timerHandle=setTimeout(()=>{initConfuse();render();},ok?1800:2500);
 }
 
 // ── Words ──
@@ -628,12 +698,17 @@ function renderWords() {
   if(!wordRevealed) {
     card.appendChild(h("button",{className:"btn-gradient",
       style:{background:"linear-gradient(135deg,#F0932B,#FDCB6E)",boxShadow:"0 4px 15px rgba(240,147,43,0.3)",display:"block",margin:"0 auto"},
-      onclick:()=>{wordRevealed=true;render();}
-    },"こたえを みる 👀"));
+      onclick:()=>{wordRevealed=true;playCorrect();speak(word.word);render();}
+    },"こたえを きく 🔊"));
   } else {
     card.appendChild(h("div",{style:{fontSize:"20px",color:"#F0932B",fontWeight:800,marginBottom:"4px",textAlign:"center"}},word.meaning));
-    card.appendChild(h("button",{className:"btn-gradient",
-      style:{background:"linear-gradient(135deg,#6C5CE7,#C44AFF)",boxShadow:"0 4px 15px rgba(108,92,231,0.3)",display:"block",margin:"12px auto 0"},
+    const wordBtns=h("div",{style:{display:"flex",gap:"10px",justifyContent:"center",marginTop:"12px",flexWrap:"wrap"}});
+    wordBtns.appendChild(h("button",{className:"btn-gradient",
+      style:{background:"linear-gradient(135deg,#F0932B,#FDCB6E)",boxShadow:"0 4px 15px rgba(240,147,43,0.3)",padding:"12px 20px",fontSize:"15px"},
+      onclick:()=>{speak(word.word);}
+    },"もういちど 🔊"));
+    wordBtns.appendChild(h("button",{className:"btn-gradient",
+      style:{background:"linear-gradient(135deg,#6C5CE7,#C44AFF)",boxShadow:"0 4px 15px rgba(108,92,231,0.3)",padding:"12px 20px",fontSize:"15px"},
       onclick:()=>{
         wordRevealed=false;
         if(wordIdx<wordList.length-1) wordIdx++;
@@ -641,6 +716,7 @@ function renderWords() {
         render();
       }
     },"つぎの ことば ▶"));
+    card.appendChild(wordBtns);
   }
   wrap.appendChild(card);
   wrap.appendChild(h("div",{style:{fontSize:"13px",color:"#bbb",fontWeight:600,marginTop:"8px"}},(wordIdx+1)+" / "+wordList.length));
